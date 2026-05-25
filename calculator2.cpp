@@ -314,7 +314,8 @@ void calculate()		// expression evaluation loop
 				continue;
 			}
 			ts.putback(t);
-			cout << result << statement() << '\n';
+			double value = statement();
+			cout << result << value << '\n';
 		}
 		catch (exception & e) {
 			cerr << e.what() << '\n';
@@ -333,7 +334,7 @@ int main()
 	try{
 		// predefine names:
 		define_name("pi", 3.1415926535, true);   
-		define_name("e", 2.7192818284, true);		
+		define_name("e", 2.7182818284, true);		
 		define_name("k", 1.38064852e-23, true);   // Boltzmann
 		calculate();
 		return 0;
