@@ -4,21 +4,6 @@
 // "Software - Principles and Practice using C++" by Bjarne Stroustrup
 //
 
-/*
-KNOWN BUG: 
-1. After displaying help or a bad input, prompt will not return to >.
-Work around is to enter an expression. It may not return the result but the prompt returns
-and the calculator resumes normal operation for the next expression.
-
-2. I included the capability to redefine variables but this also allows 
-the predefined constants to be redefined. 
-*/
-
-/*
-TODO:
-Make the constants a little more constant
-*/
-
 #include "lib.h"
 #include "token.cpp"
 //------------------------------------------------------------------------------
@@ -27,8 +12,9 @@ class Variable {
 public:
 	string name;
 	double value;
-	Variable(string n, double v)
-		:name(n), value(v) {}
+	bool is_constant;
+	Variable(string n, double v, bool constant = false)
+		:name(n), value(v), is_constant(constant) {}
 };
 
 vector<Variable> var_table;
@@ -40,7 +26,8 @@ double get_value(string s)
 {
 	for (const Variable& v : var_table)
 		if (v.name == s) return v.value;
-	// error("get: undefined variable ", s);  unneeded with current implementation
+	error("get: undefined variable ", s);
+	return 0;
 }
 
 //------------------------------------------------------------------------------
@@ -50,10 +37,11 @@ void set_value(string s, double d)
 {
 	for(Variable& v: var_table)
 		if (v.name == s) {
+			if (v.is_constant) error("cannot change constant ", s);
 			v.value = d;
 			return;
 		}
-	// error("set: undefined variable ", s); unneeded with current implementation
+	error("set: undefined variable ", s);
 }
 
 //------------------------------------------------------------------------------
@@ -68,10 +56,10 @@ bool is_declared(string var)
 
 //------------------------------------------------------------------------------
 
-double define_name(string var, double val)
+double define_name(string var, double val, bool constant = false)
 // add (var,val) to var_table
 {
-	var_table.push_back(Variable(var, val));
+	var_table.push_back(Variable(var, val, constant));
 	return val;
 }
 
@@ -112,7 +100,6 @@ double declaration()
 // declare a variable called "name" with the initial value "expression"
 {
 	Token t = ts.get();
-	cout << "t.kind is: " << t.kind << "\n";
 	if (t.kind != name) error("name expected in declaration");
 	string var_name = t.name;
 
@@ -165,15 +152,19 @@ double primary()
 		return -primary();   
 	case '+':
 		return primary();
-	default:
+	case name:
 	{		
 		if (is_declared(t.name)) {
 			double d = get_value(t.name);   // get value of variable t.name
 			return d;
 		}
 		else
-			error("primary expected");
+			error("undefined variable ", t.name);
+		return 0;
 	}
+	default:
+		error("primary expected");
+		return 0;
 	}
 }
 
@@ -320,7 +311,7 @@ void calculate()		// expression evaluation loop
 			if (t.kind == quit) return;
 			if (t.kind == help){
 				printhelp();
-				t = ts.get();
+				continue;
 			}
 			ts.putback(t);
 			cout << result << statement() << '\n';
@@ -341,9 +332,9 @@ int main()
 	cout << greeting();
 	try{
 		// predefine names:
-		define_name("pi", 3.1415926535);   
-		define_name("e", 2.7192818284);		
-		define_name("k", 1.38064852e-23);   // Boltzmann
+		define_name("pi", 3.1415926535, true);   
+		define_name("e", 2.7192818284, true);		
+		define_name("k", 1.38064852e-23, true);   // Boltzmann
 		calculate();
 		return 0;
 	}

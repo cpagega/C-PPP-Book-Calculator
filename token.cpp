@@ -33,8 +33,8 @@ void Token_stream::ignore(char c)
 
 	// now search input:
 	char ch = 0;
-	while (cin >> ch)
-		if (ch == c) return;
+	while (cin.get(ch))
+		if (ch == c || ch == '\n') return;
 }
 //------------------------------------------------------------------------------
 
@@ -97,5 +97,6 @@ Token Token_stream::get()
 		}
 
 		error("Bad token");
+		return Token(print);
 	}
 }
